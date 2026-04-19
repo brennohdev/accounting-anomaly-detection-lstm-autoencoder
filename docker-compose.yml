@@ -1,0 +1,64 @@
+services:
+
+  # ---------------------------------------------------------------------------
+  # train: executa o pipeline de ingestão + treinamento
+  # Uso: docker compose run --rm train --features /data/processed/features_itr_2011_2025.parquet --output-dir /data/processed/models
+  # ---------------------------------------------------------------------------
+  train:
+    build:
+      context: .
+      target: train
+    image: anomaly-cvm:train
+    volumes:
+      # Dados brutos e processados ficam no host — nunca dentro da imagem
+      - ./data:/app/data
+      # Config pode ser sobrescrito sem rebuild
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    # Sem porta exposta — container de batch, não de serviço
+
+  # ---------------------------------------------------------------------------
+  # pipeline: ingestão e feature engineering
+  # Uso: docker compose run --rm pipeline ingest --anos-inicio 2020 --anos-fim 2024
+  # ---------------------------------------------------------------------------
+  pipeline:
+    build:
+      context: .
+      target: train
+    image: anomaly-cvm:train
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+    entrypoint: ["anomaly-pipeline"]
+    command: ["--help"]
+
+  # ---------------------------------------------------------------------------
+  # score: scoring de uma empresa específica (saída JSON)
+  # Uso: docker compose run --rm score --cd-cvm 19348 --features /data/processed/features_itr_2011_2025.parquet --model-dir /data/processed/models/run_YYYYMMDD_HHMMSS
+  # ---------------------------------------------------------------------------
+  score:
+    build:
+      context: .
+      target: inference
+    image: anomaly-cvm:inference
+    volumes:
+      - ./data:/app/data:ro
+      - ./config.yaml:/app/config.yaml:ro
+    entrypoint: ["anomaly-score"]
+    command: ["--help"]
+
+  # ---------------------------------------------------------------------------
+  # rank: ranking completo de todas as empresas elegíveis
+  # Uso: docker compose run --rm rank --features /data/processed/features_itr_2011_2025.parquet --model-dir /data/processed/models/run_YYYYMMDD_HHMMSS --output /data/processed/ranking.csv
+  # ---------------------------------------------------------------------------
+  rank:
+    build:
+      context: .
+      target: inference
+    image: anomaly-cvm:inference
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro
+    entrypoint: ["anomaly-rank"]
+    command: ["--help"]

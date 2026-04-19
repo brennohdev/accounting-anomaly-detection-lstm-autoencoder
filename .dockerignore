@@ -1,0 +1,60 @@
+# =============================================================================
+# .dockerignore — anomaly-detection-cvm
+# Exclui arquivos desnecessários do build context para:
+#   - Builds mais rápidos (menos dados enviados ao daemon)
+#   - Imagens menores
+#   - Sem vazamento de dados sensíveis ou artefatos locais
+# =============================================================================
+
+# Ambiente virtual local — dependências são instaladas no build
+.venv/
+venv/
+env/
+
+# Dados brutos e processados — montados via volume em runtime
+data/
+
+# Artefatos de modelo treinados localmente
+*.pt
+*.pkl
+
+# Cache Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.hypothesis/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Git
+.git/
+.gitignore
+
+# Kiro / IDE
+.kiro/
+.DS_Store
+*.swp
+*.swo
+
+# Variáveis de ambiente locais
+.env
+.env.*
+
+# Logs
+*.log
+
+# Cobertura de testes
+.coverage
+htmlcov/
+coverage.xml
+
+# Documentação gerada
+docs/_build/
+site/
